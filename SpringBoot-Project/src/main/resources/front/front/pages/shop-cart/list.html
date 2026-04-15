@@ -1,0 +1,322 @@
+﻿<!-- 论坛中心 -->
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+		<title>论坛中心</title>
+		<link rel="stylesheet" href="../../layui/css/layui.css">
+		<!-- 样式 -->
+		<link rel="stylesheet" href="../../css/style.css" />
+		<!-- 主题（主要颜色设置） -->
+		<link rel="stylesheet" href="../../css/theme.css" />
+		<!-- 通用的css -->
+		<link rel="stylesheet" href="../../css/common.css" />
+	</head>
+	<style>
+		.index-title {
+		    text-align: center;
+		    box-sizing: border-box;
+		    width: 980px;
+		    display: flex;
+		    justify-content: center;
+		    align-items: center;
+		    flex-direction: column;
+		}
+
+		.cart-item {
+			display: flex;
+			align-items: center;
+			min-height: 120px;
+			border-bottom: 1px solid #eee;
+			padding: 15px;
+			background-color: #fff;
+			border-radius: 4px;
+			margin-bottom: 10px;
+		}
+		.item-cell {
+			flex: 1;
+			padding: 10px;
+		}
+		.goods-info {
+			display: flex;
+			align-items: center;
+			gap: 15px;
+		}
+		.goods-info span {
+			font-size: 14px;
+			color: #333;
+			max-width: 200px;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.price {
+			font-weight: bold;
+			color: rgba(214, 30, 30, 1);
+		}
+		.num-picker {
+			display: flex;
+			align-items: center;
+			gap: 5px;
+		}
+		.num-picker button {
+			width: 32px;
+			height: 32px;
+			line-height: 30px;
+			padding: 0;
+			text-align: center;
+		}
+		.cart-container {
+			width: 980px;
+			margin: 0 auto;
+		}
+		.select-all-container {
+			display: flex;
+			align-items: center;
+			padding: 15px;
+			background-color: #fff;
+			border-bottom: 2px solid #eee;
+			margin-bottom: 10px;
+		}
+		.select-all-container .layui-form-checkbox {
+			margin: 0 !important;
+		}
+		.checkbox-cell {
+			width: 40px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+		.checkbox-cell .layui-form-checkbox {
+			margin: 0 !important;
+		}
+		.btn-container {
+			display: flex;
+			justify-content: flex-end;
+			align-items: center;
+			padding: 20px;
+			background-color: #fff;
+			margin-top: 10px;
+		}
+	</style>
+	<body>
+
+		<div id="app">
+			<!-- 标题 -->
+			<div class="index-title" :style='{"padding":"10px","boxShadow":"0 0 0px rgba(255,0,0,.8)","margin":"20px auto","borderColor":"rgba(0,0,0,.3)","backgroundColor":"rgba(245, 245, 245, 1)","color":"#333","borderRadius":"0px","borderWidth":"0","fontSize":"25px","borderStyle":"solid","height":"auto"}'>
+			  <span>SHOP / CART</span><span>购物车</span>
+			</div>
+			<!-- 标题 -->
+
+			<div class="cart-container">
+				<div class="select-all-container">
+					<input type="checkbox" id="selectAll" @change="selectAllChange" :checked="isAllSelected" title="全选">
+					<label for="selectAll" style="margin-left: 10px;">全选</label>
+				</div>
+				<div v-for="(item,index) in dataList" v-bind:key="index" class="cart-item">
+				    <div class="checkbox-cell">
+						<input type="checkbox" :checked="item.checked" @change="itemCheckedChange(index)" title="勾选">
+					</div>
+				    <div class="item-cell goods-info">
+				        <img :src="item.picture" style="width: 100px;height: 100px;object-fit: cover;">
+				        <span>{{item.goodname}}</span>
+				    </div>
+				    <div class="item-cell price">{{item.price}} RMB</div>
+				    <div class="item-cell">
+				        <div class="num-picker">
+				            <button type="button" @click="reduceCartNum(index)" class="layui-btn layui-btn-primary">-</button>
+				            <input type="number" :value="item.buynumber" class="layui-input" disabled="disabled" style="height: 32px;">
+				            <button type="button" @click="addCartNum(index)" class="layui-btn layui-btn-primary">+</button>
+				        </div>
+				    </div>
+				    <div class="item-cell">{{(item.price*item.buynumber).toFixed(2)}} RMB</div>
+				    <div class="item-cell">
+				        <button @click="deleteCart(index)" type="button" class="layui-btn layui-btn-radius btn-theme">
+				            <i class="layui-icon">&#xe640;</i> 删除
+				        </button>
+				    </div>
+				</div>
+
+				<div class="btn-container">
+					<span style="font-size: 14px;color: #666;margin-right: 20px;">
+						已选择 <strong style="color: rgba(214, 30, 30, 1);">{{selectedCount}}</strong> 件商品
+					</span>
+					<span style="font-size: 18px;font-weight: bold;color: rgba(214, 30, 30, 1);margin-right: 20px;">
+						总价：{{selectedPrice}} RMB
+					</span>
+					<button :style='{"padding":"0 10px","boxShadow":"0 0 0px rgba(255,0,0,.3)","margin":"0 5px","borderColor":"rgba(0,0,0,.3)","backgroundColor":"rgba(255, 153, 0, 1)","color":"rgba(255, 255, 255, 1)","borderRadius":"4px","borderWidth":"0","width":"auto","lineHeight":"34px","fontSize":"14px","borderStyle":"solid"}'  @click="buyClick" type="button" class="layui-btn layui-btn-lg btn-theme">
+						<i class="layui-icon">&#xe657;</i> 点击购买
+					</button>
+				</div>
+			</div>
+		</div>
+
+		<!-- layui -->
+		<script src="../../layui/layui.js"></script>
+		<!-- vue -->
+		<script src="../../js/vue.js"></script>
+		<!-- 组件配置信息 -->
+		<script src="../../js/config.js"></script>
+		<!-- 扩展插件配置信息 -->
+		<script src="../../modules/config.js"></script>
+		<!-- 工具方法 -->
+		<script src="../../js/utils.js"></script>
+
+		<script>
+			var vue = new Vue({
+				el: '#app',
+				data: {
+					dataList: []
+				},
+				computed: {
+					// 是否全选
+					isAllSelected: function() {
+						if (this.dataList.length === 0) return false;
+						return this.dataList.every(function(item) {
+							return item.checked;
+						});
+					},
+					// 选中商品数量
+					selectedCount: function() {
+						return this.dataList.filter(function(item) {
+							return item.checked;
+						}).reduce(function(sum, item) {
+							return sum + parseInt(item.buynumber);
+						}, 0);
+					},
+					// 选中商品总价
+					selectedPrice: function() {
+						var total = 0;
+						for (var item of this.dataList) {
+							if (item.checked) {
+								total += item.price * item.buynumber;
+							}
+						}
+						return total.toFixed(2);
+					}
+				},
+				methods: {
+					jump(url) {
+						jump(url)
+					},
+					// 全选/取消全选
+					selectAllChange: function() {
+						var isSelect = !this.isAllSelected;
+						for (var i = 0; i < this.dataList.length; i++) {
+							this.dataList[i].checked = isSelect;
+						}
+					},
+					// 单个商品勾选
+					itemCheckedChange: function(index) {
+						this.dataList[index].checked = !this.dataList[index].checked;
+					},
+					// 添加数量
+					addCartNum(index) {
+						// 查询对应的商品的详情信息，判断是否有商品限次，库存的判断
+						var item = this.dataList[index];
+						layui.http.request(`${item.tablename}/info/${item.goodid}`, 'get', {}, function(res) {
+							// 单次购买限制
+							if (res.data.onelimittimes && res.data.onelimittimes > 0 && res.data.onelimittimes <= item.buynumber) {
+								layui.layer.msg(`每人单次只能购买${res.data.onelimittimes}次`, {
+									time: 2000,
+									icon: 5
+								});
+								return
+							}
+							// 库存限制
+							if (res.data.alllimittimes && res.data.alllimittimes > 0 && res.data.alllimittimes <= item.buynumber) {
+								layui.layer.msg(`库存不足`, {
+									time: 2000,
+									icon: 5
+								});
+								return
+							}
+							item.buynumber = parseInt(item.buynumber) + 1;
+							layui.http.requestJson(`cart/update`, 'post', item, function(res) {});
+						});
+					},
+					// 减少数量
+					reduceCartNum(index) {
+						var item = this.dataList[index];
+						if (item.buynumber > 1) {
+							item.buynumber = item.buynumber - 1;
+							layui.http.requestJson(`cart/update`, 'post', item, function(res) {});
+						}
+					},
+					// 删除
+					deleteCart(index) {
+						var item = this.dataList[index];
+						layui.http.requestJson(`cart/delete`, 'post', [item.id], function(res) {
+							window.location.reload();
+						});
+					},
+					// 购买商品
+					buyClick() {
+						// 筛选出已勾选的商品
+						var selectedItems = this.dataList.filter(function(item) {
+							return item.checked;
+						});
+
+						if (selectedItems.length === 0) {
+							layui.layer.msg('请至少选择一件商品', {
+								time: 2000,
+								icon: 5
+							});
+							return;
+						}
+
+						localStorage.setItem('orderGoods', JSON.stringify(selectedItems));
+						window.location.href = '../shop-order/confirm.html'
+					}
+				}
+			})
+
+			layui.use(['layer', 'element', 'laypage', 'http', 'jquery'], function() {
+				var layer = layui.layer;
+				var element = layui.element;
+				var laypage = layui.laypage;
+				var http = layui.http;
+				var jquery = layui.jquery;
+
+				var limit = 10;
+
+				// 获取列表数据
+				http.request('cart/list', 'get', {
+					page: 1,
+					limit: 1000,
+					userid: localStorage.getItem('userid')
+				}, function(res) {
+					// 为每个商品添加checked属性,默认未选中
+					vue.dataList = res.data.list.map(function(item) {
+						item.checked = false;
+						return item;
+					});
+
+					// 分页
+					laypage.render({
+						elem: 'pager',
+						count: res.data.total,
+						limit: limit,
+						jump: function(obj, first) {
+							//首次不执行
+							if (!first) {
+								http.request('news/list', 'get', {
+									page: obj.curr,
+									limit: obj.limit,
+									userid: localStorage.getItem('userid')
+								}, function(res) {
+									vue.dataList = res.data.list.map(function(item) {
+										item.checked = false;
+										return item;
+									});
+								})
+							}
+						}
+					});
+				})
+
+			});
+		</script>
+	</body>
+</html>

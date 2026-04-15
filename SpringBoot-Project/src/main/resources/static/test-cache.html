@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redis缓存测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn {
+            padding: 10px 20px;
+            margin: 10px 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .result {
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 4px;
+            background: #f8f9fa;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .status-success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .status-error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .status-warning {
+            background: #fff3cd;
+            border: 1px solid #ffeeba;
+            color: #856404;
+        }
+        .info {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        th, td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+        th {
+            background: #007bff;
+            color: white;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        h1, h2, h3 {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Redis缓存功能测试</h1>
+
+    <div class="info">
+        <strong>测试说明:</strong><br>
+        1. 测试不带缓存的接口(每次请求都会等待2秒)<br>
+        2. 测试带缓存的接口(第一次请求后缓存10分钟,后续请求立即返回)<br>
+        3. 如果缓存生效,第二次请求应该在1秒内返回结果
+    </div>
+
+    <div class="test-section">
+        <h2>📊 Redis配置信息</h2>
+        <table>
+            <tr><th>配置项</th><th>值</th></tr>
+            <tr><td>主机</td><td>localhost</td></tr>
+            <tr><td>端口</td><td>6379</td></tr>
+            <tr><td>数据库</td><td>0</td></tr>
+            <tr><td>默认过期时间</td><td>10分钟</td></tr>
+            <tr><td>密码</td><td>无</td></tr>
+        </table>
+    </div>
+
+    <div class="test-section">
+        <h2>🚫 测试1: 不带缓存 (每次都会延迟2秒)</h2>
+        <button class="btn btn-primary" onclick="testNoCache()">测试不带缓存接口</button>
+        <button class="btn btn-secondary" onclick="testNoCache()">再次测试 (应该仍然需要2秒)</button>
+        <div id="no-cache-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>💾 测试2: 带缓存 (第一次慢,后续快)</h2>
+        <button class="btn btn-success" onclick="testWithCache()">第一次请求 (应该需要2秒)</button>
+        <button class="btn btn-success" onclick="testWithCache()">第二次请求 (应该立即返回)</button>
+        <button class="btn btn-secondary" onclick="clearCache()">清除缓存</button>
+        <div id="with-cache-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>📈 测试结果分析</h2>
+        <table>
+            <tr><th>测试项目</th><th>预期时间</th><th>实际时间</th><th>结果</th></tr>
+            <tr><td>第一次调用无缓存</td><td>~2秒</td><td id="time1">-</td><td id="result1">-</td></tr>
+            <tr><td>第二次调用无缓存</td><td>~2秒</td><td id="time2">-</td><td id="result2">-</td></tr>
+            <tr><td>第一次调用有缓存</td><td>~2秒</td><td id="time3">-</td><td id="result3">-</td></tr>
+            <tr><td>第二次调用有缓存</td><td>&lt;1秒</td><td id="time4">-</td><td id="result4">-</td></tr>
+        </table>
+    </div>
+
+    <div class="test-section">
+        <h2>💡 诊断信息</h2>
+        <div id="diagnostics">
+            <div class="status status-warning">等待测试...</div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = '/SpringBootproject/test';
+        let noCacheTimes = [];
+        let withCacheTimes = [];
+
+        async function testNoCache() {
+            const resultDiv = document.getElementById('no-cache-result');
+            resultDiv.innerHTML = '<span class="loading"></span> 请求中...';
+            
+            const startTime = performance.now();
+            try {
+                const response = await fetch(`${BASE_URL}/no-cache`);
+                const endTime = performance.now();
+                const duration = (endTime - startTime).toFixed(0);
+                const data = await response.text();
+                
+                noCacheTimes.push(duration);
+                
+                resultDiv.innerHTML = `
+                    <div class="status status-success">
+                        <strong>✓ 请求成功</strong><br>
+                        响应时间: ${duration}ms<br>
+                        响应内容: ${data}
+                    </div>
+                `;
+                
+                updateResults('time1', 'result1', noCacheTimes[0] || '-', noCacheTimes[0] > 1800 ? '✓ 正常' : '⚠ 异常快');
+                updateResults('time2', 'result2', noCacheTimes[1] || '-', noCacheTimes[1] > 1800 ? '✓ 正常' : '⚠ 异常快');
+                
+                updateDiagnostics('no-cache', true, duration);
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="status status-error">
+                        <strong>✗ 请求失败</strong><br>
+                        错误: ${error.message}<br>
+                        请检查Spring Boot应用是否正在运行
+                    </div>
+                `;
+                updateDiagnostics('no-cache', false, 0);
+            }
+        }
+
+        async function testWithCache() {
+            const resultDiv = document.getElementById('with-cache-result');
+            resultDiv.innerHTML = '<span class="loading"></span> 请求中...';
+            
+            const startTime = performance.now();
+            try {
+                const response = await fetch(`${BASE_URL}/with-cache`);
+                const endTime = performance.now();
+                const duration = (endTime - startTime).toFixed(0);
+                const data = await response.text();
+                
+                withCacheTimes.push(duration);
+                
+                resultDiv.innerHTML = `
+                    <div class="status status-success">
+                        <strong>✓ 请求成功</strong><br>
+                        响应时间: ${duration}ms<br>
+                        响应内容: ${data}
+                    </div>
+                `;
+                
+                updateResults('time3', 'result3', withCacheTimes[0] || '-', withCacheTimes[0] > 1800 ? '✓ 正常(首次)' : '⚠ 异常快');
+                updateResults('time4', 'result4', withCacheTimes[1] || '-', withCacheTimes[1] < 1000 ? '✓ 缓存生效' : '✗ 缓存未生效');
+                
+                updateDiagnostics('with-cache', true, duration);
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="status status-error">
+                        <strong>✗ 请求失败</strong><br>
+                        错误: ${error.message}<br>
+                        请检查Spring Boot应用是否正在运行
+                    </div>
+                `;
+                updateDiagnostics('with-cache', false, 0);
+            }
+        }
+
+        async function clearCache() {
+            alert('缓存将在10分钟后自动过期,或重启应用清除。\n\n如需立即清除,请重启Spring Boot应用。');
+        }
+
+        function updateResults(timeId, resultId, time, result) {
+            document.getElementById(timeId).textContent = time + 'ms';
+            document.getElementById(resultId).textContent = result;
+        }
+
+        function updateDiagnostics(test, success, duration) {
+            const div = document.getElementById('diagnostics');
+            let html = '<div>';
+            
+            if (noCacheTimes.length > 0) {
+                html += `<div class="status status-success">✓ 不带缓存接口可用,平均耗时: ${(noCacheTimes.reduce((a,b)=>a+b,0)/noCacheTimes.length).toFixed(0)}ms</div>`;
+            }
+            
+            if (withCacheTimes.length > 0) {
+                const isCached = withCacheTimes[1] && withCacheTimes[1] < 1000;
+                html += `<div class="status ${isCached ? 'status-success' : 'status-warning'}">${isCached ? '✓' : '⚠'} 带缓存接口${isCached ? '缓存正常' : '缓存可能未生效'},第二次请求耗时: ${withCacheTimes[1] || 'N/A'}ms</div>`;
+            }
+            
+            if (success) {
+                html += `<div class="status status-success">✓ Spring Boot应用运行正常</div>`;
+            } else {
+                html += `<div class="status status-error">✗ 请求失败,请检查:</div>
+                    <ul>
+                        <li>Spring Boot应用是否正在运行 (端口8080)</li>
+                        <li>Redis服务是否已启动 (端口6379)</li>
+                        <li>浏览器控制台是否有CORS错误</li>
+                    </ul>`;
+            }
+            
+            html += '</div>';
+            div.innerHTML = html;
+        }
+    </script>
+</body>
+</html>

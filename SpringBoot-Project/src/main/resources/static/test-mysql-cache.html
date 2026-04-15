@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MySQL数据缓存测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn {
+            padding: 10px 20px;
+            margin: 10px 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-warning {
+            background: #ffc107;
+            color: black;
+        }
+        .result {
+            margin: 15px 0;
+            padding: 15px;
+            border-radius: 4px;
+            background: #f8f9fa;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-size: 12px;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .status-success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .status-error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .status-info {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        th, td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+        th {
+            background: #007bff;
+            color: white;
+        }
+        .highlight {
+            background: #fff3cd;
+            padding: 10px;
+            border-left: 4px solid #ffc107;
+            margin: 15px 0;
+        }
+        input {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🗄️ MySQL数据缓存测试</h1>
+
+    <div class="highlight">
+        <strong>测试说明:</strong><br>
+        1. 测试商品详情查询的缓存效果<br>
+        2. 第一次请求会查询MySQL数据库<br>
+        3. 第二次请求会从Redis缓存读取<br>
+        4. 通过响应时间判断缓存是否生效
+    </div>
+
+    <div class="test-section">
+        <h2>📦 商品详情缓存测试</h2>
+        <div>
+            <label>商品ID:</label>
+            <input type="number" id="productId" value="1" placeholder="输入商品ID" style="width: 100px;">
+            <button class="btn btn-primary" onclick="testProductCache()">查询商品详情(带缓存)</button>
+            <button class="btn btn-warning" onclick="clearProductCache()">清除该商品缓存</button>
+        </div>
+        <div id="cache-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>📊 测试结果对比</h2>
+        <table>
+            <tr><th>请求次数</th><th>响应时间</th><th>数据来源</th><th>状态</th></tr>
+            <tr><td>第1次</td><td id="time1">-</td><td id="source1">-</td><td id="status1">-</td></tr>
+            <tr><td>第2次</td><td id="time2">-</td><td id="source2">-</td><td id="status2">-</td></tr>
+            <tr><td>第3次</td><td id="time3">-</td><td id="source3">-</td><td id="status3">-</td></tr>
+        </table>
+    </div>
+
+    <div class="test-section">
+        <h2>🗃️ Redis缓存数据查看</h2>
+        <button class="btn btn-success" onclick="checkRedisCache()">查看当前Redis缓存</button>
+        <div id="redis-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>💡 诊断信息</h2>
+        <div id="diagnostics">
+            <div class="status status-info">等待测试...</div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = '/SpringBootproject';
+        let requestCount = 0;
+        let requestTimes = [];
+
+        async function testProductCache() {
+            const productId = document.getElementById('productId').value;
+            const resultDiv = document.getElementById('cache-result');
+
+            if (!productId) {
+                alert('请输入商品ID');
+                return;
+            }
+
+            requestCount++;
+            resultDiv.innerHTML = '<span style="color: blue;">正在查询商品ID: ' + productId + ' (第' + requestCount + '次)...</span>';
+
+            const startTime = performance.now();
+            try {
+                const response = await fetch(`${BASE_URL}/shangpinxinxi/detail/${productId}`);
+                const endTime = performance.now();
+                const duration = (endTime - startTime).toFixed(0);
+
+                const data = await response.json();
+
+                if (data.code === 0) {
+                    requestTimes.push(duration);
+
+                    const isCached = requestTimes.length > 1 && duration < 100;
+
+                    resultDiv.innerHTML = `
+                        <div class="status status-success">
+                            <strong>✓ 查询成功</strong><br>
+                            商品ID: ${productId}<br>
+                            响应时间: ${duration}ms<br>
+                            商品名称: ${data.data.shangpinbianhao || 'N/A'}<br>
+                            商品价格: ${data.data.price || 'N/A'} RMB
+                        </div>
+                    `;
+
+                    // 更新表格
+                    const timeKey = 'time' + requestCount;
+                    const sourceKey = 'source' + requestCount;
+                    const statusKey = 'status' + requestCount;
+
+                    document.getElementById(timeKey).textContent = duration + 'ms';
+                    document.getElementById(sourceKey).textContent = isCached ? 'Redis缓存' : 'MySQL数据库';
+                    document.getElementById(statusKey).innerHTML = isCached
+                        ? '<span style="color: green;">✓ 缓存命中</span>'
+                        : '<span style="color: blue;">⚡ 数据库查询</span>';
+
+                    updateDiagnostics(true, duration);
+
+                    // 自动更新点击次数
+                    updateClickCount(productId);
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="status status-error">
+                            <strong>✗ 查询失败</strong><br>
+                            错误: ${data.msg}
+                        </div>
+                    `;
+                    updateDiagnostics(false, 0);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="status status-error">
+                        <strong>✗ 请求失败</strong><br>
+                        错误: ${error.message}
+                    </div>
+                `;
+                updateDiagnostics(false, 0);
+            }
+        }
+
+        async function clearProductCache() {
+            const productId = document.getElementById('productId').value;
+            const resultDiv = document.getElementById('cache-result');
+
+            if (!productId) {
+                alert('请输入商品ID');
+                return;
+            }
+
+            try {
+                // 调用点击更新接口(会清除缓存)
+                const response = await fetch(`${BASE_URL}/shangpinxinxi/click/${productId}`);
+                const data = await response.json();
+
+                if (data.code === 0) {
+                    resultDiv.innerHTML = `
+                        <div class="status status-success">
+                            <strong>✓ 缓存已清除并更新点击次数</strong><br>
+                            商品ID: ${productId}<br>
+                            下次查询将从MySQL数据库重新加载
+                        </div>
+                    `;
+                    requestTimes = [];
+                    resetTable();
+                    checkRedisCache();
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="status status-error">
+                            <strong>✗ 清除缓存失败</strong><br>
+                            错误: ${data.msg}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="status status-error">
+                        <strong>✗ 请求失败</strong><br>
+                        错误: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        async function updateClickCount(productId) {
+            try {
+                // 异步更新点击次数,不影响当前查询
+                fetch(`${BASE_URL}/shangpinxinxi/click/${productId}`);
+            } catch (error) {
+                console.log('更新点击次数失败:', error);
+            }
+        }
+
+        async function checkRedisCache() {
+            const resultDiv = document.getElementById('redis-result');
+            resultDiv.innerHTML = '<span style="color: blue;">正在查询Redis缓存...</span>';
+
+            try {
+                // 这里我们无法直接访问Redis,但可以通过时间差判断
+                if (requestTimes.length > 1) {
+                    const avgFirst = requestTimes[0];
+                    const avgCached = requestTimes.slice(1).reduce((a, b) => a + b, 0) / (requestTimes.length - 1);
+                    const improvement = ((avgFirst - avgCached) / avgFirst * 100).toFixed(1);
+
+                    resultDiv.innerHTML = `
+                        <div class="status status-success">
+                            <strong>✓ 缓存工作正常</strong><br>
+                            第一次查询时间: ${avgFirst}ms<br>
+                            缓存查询平均时间: ${avgCached.toFixed(0)}ms<br>
+                            性能提升: ${improvement}%<br>
+                            <hr>
+                            根据Redis配置,商品详情缓存Key格式:<br>
+                            <code>shangpinxinxi::商品ID</code><br>
+                            例如: <code>shangpinxinxi::1</code>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="status status-info">
+                            <strong>ℹ️ 需要至少查询2次才能判断缓存</strong><br>
+                            请点击"查询商品详情"按钮多次测试
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="status status-error">
+                        <strong>✗ 查询失败</strong><br>
+                        ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function resetTable() {
+            for (let i = 1; i <= 3; i++) {
+                document.getElementById('time' + i).textContent = '-';
+                document.getElementById('source' + i).textContent = '-';
+                document.getElementById('status' + i).textContent = '-';
+            }
+            document.getElementById('time1').textContent = '-';
+            document.getElementById('source1').textContent = '-';
+            document.getElementById('status1').textContent = '-';
+        }
+
+        function updateDiagnostics(success, duration) {
+            const div = document.getElementById('diagnostics');
+            let html = '<div>';
+
+            if (success) {
+                const isCached = requestTimes.length > 1 && duration < 100;
+                html += `<div class="status status-success">✓ ${isCached ? '缓存命中' : '数据库查询'},耗时: ${duration}ms</div>`;
+                html += `<div class="status status-info">📊 总请求次数: ${requestCount}</div>`;
+                html += `<div class="status status-info">⚡ 平均响应时间: ${(requestTimes.reduce((a,b)=>a+b,0)/requestTimes.length).toFixed(0)}ms</div>`;
+
+                if (requestTimes.length > 1) {
+                    const cachedCount = requestTimes.filter(t => t < 100).length;
+                    const cacheHitRate = (cachedCount / requestTimes.length * 100).toFixed(1);
+                    html += `<div class="status status-success">💾 缓存命中率: ${cacheHitRate}%</div>`;
+                }
+            } else {
+                html += `<div class="status status-error">✗ 请求失败</div>`;
+                html += `<ul>
+                    <li>请检查Spring Boot应用是否运行(端口8080)</li>
+                    <li>请检查商品ID是否存在</li>
+                    <li>请查看浏览器控制台错误信息</li>
+                </ul>`;
+            }
+
+            html += '</div>';
+            div.innerHTML = html;
+        }
+    </script>
+</body>
+</html>

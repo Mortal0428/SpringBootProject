@@ -1,0 +1,498 @@
+﻿<!-- 收货地址添加 -->
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<title>充值</title>
+		<!-- bootstrap样式，地图插件使用-->
+		<link rel="stylesheet" href="../../css/bootstrap.min.css" />
+		<!-- layui -->
+		<link rel="stylesheet" href="../../layui/css/layui.css">
+		<!-- 样式 -->
+		<link rel="stylesheet" href="../../css/style.css" />
+		<!-- 主题（主要颜色设置） -->
+		<link rel="stylesheet" href="../../css/theme.css" />
+		<!-- 通用的css -->
+		<link rel="stylesheet" href="../../css/common.css" />
+	</head>
+	<style>
+		.index-title {
+		    text-align: center;
+		    box-sizing: border-box;
+		    width: 980px;
+		    display: flex;
+		    justify-content: center;
+		    align-items: center;
+		    flex-direction: column;
+		}
+
+		.index-title span {
+			padding: 0 10px;
+			line-height: 1.4;
+		}
+		.center-container .layui-nav-tree {
+			width: 100%;
+		}
+		.center-container .layui-nav {
+			position: inherit;
+		}
+		.center-container .layui-nav-tree .layui-nav-item {
+			height: 44px;
+			line-height: 44px;
+			font-size: 14px;
+			color: rgba(35, 35, 35, 1);
+			border-width: 0;
+			border-style: solid;
+			border-color: rgba(255,0,0,.3);
+			border-radius: 0;
+			background-color: #fff;
+			box-shadow: 0 0 6px rgba(255,0,0,0);
+			text-align: center;
+		}
+		.center-container .layui-nav-tree .layui-nav-bar {
+			height: 44px !important;
+			opacity: 0 !important;
+		}
+		.center-container .layui-nav-tree .layui-nav-item.layui-this {
+			font-size: 14px;
+			color: #fff;
+			border-width: 0;
+			border-style: solid;
+			border-color: rgba(255,0,0,.3);
+			border-radius: 0;
+			background-color: rgba(97, 97, 97, 1);
+			box-shadow: 0 0 6px rgba(255,0,0,0);
+		}
+		.center-container .layui-nav-tree .layui-nav-item:hover {
+			font-size: 14px;
+			color: #fff;
+			border-width: 0;
+			border-style: solid;
+			border-color: rgba(255, 255, 255, 0.3);
+			border-radius: 0;
+			background-color: rgba(97, 97, 97, 1);
+			box-shadow: 0 0 0px rgba(255,0,0,0);
+		}
+		.center-container .layui-nav-tree .layui-nav-item a {
+			line-height: inherit;
+			height: auto;
+			background-color: inherit;
+			color: inherit;
+			text-decoration: none;
+		}	
+		.right-container {
+			position: relative;
+		}
+		
+		.right-container .layui-form-item {
+			display: flex;
+			align-items: center;
+		}
+		.right-container .layui-input-block {
+			margin: 0;
+			flex: 1;
+		}
+		.right-container .input .layui-input {
+			padding: 0 12px;
+			height: 40px;
+			font-size: 14px;
+			color: #333;
+			border-radius: 4px;
+			border-width: 1px;
+			border-style: solid;
+			border-color: #DCDFE6;
+			background-color: #fff;
+			box-shadow: 0 0 6px rgba(181, 181, 181, 1);
+			text-align: left;
+		}
+		.right-container .select .layui-input {
+			padding: 0 12px;
+			height: 40px;
+			font-size: 14px;
+			color: #333;
+			border-radius: 4px;
+			border-width: 1px;
+			border-style: solid;
+			border-color: #DCDFE6;
+			background-color: #fff;
+			box-shadow: 0 0 6px rgba(181, 181, 181, 1);
+			text-align: left;
+		}
+		.right-container .date .layui-input {
+			padding: 0 12px;
+			height: 40px;
+			font-size: 14px;
+			color: #333;
+			border-radius: 4px;
+			border-width: 1px;
+			border-style: solid;
+			border-color: #DCDFE6;
+			background-color: #fff;
+			box-shadow: 0 0 6px rgba(181, 181, 181, 1);
+			text-align: left;
+		}
+	</style>
+	<body style="background: #EEEEEE;">
+
+	<div id="app">
+			<!-- 标题 -->
+			<div class="index-title" :style='{"padding":"10px","boxShadow":"0 0 0px rgba(255,0,0,.8)","margin":"20px auto","borderColor":"rgba(0,0,0,.3)","backgroundColor":"rgba(245, 245, 245, 1)","color":"#333","borderRadius":"0px","borderWidth":"0","fontSize":"25px","borderStyle":"solid","height":"auto"}'>
+			  <span>USER / ADDRESS</span><span>收货地址添加</span>
+			</div>
+			<!-- 标题 -->
+
+			<div class="center-container">
+				<!-- 个人中心菜单 config.js-->
+				<div class="left-container" :style='{"padding":"0","boxShadow":"0px 0px 1px rgba(181, 181, 181, 1)","margin":"0","borderColor":"rgba(191, 191, 191, 1)","backgroundColor":"rgba(255, 255, 255, 1)","borderRadius":"0","borderWidth":"0 0 1px 0","width":"160px","borderStyle":"solid"}'>
+					<ul class="layui-nav layui-nav-tree">
+						<li v-for="(item,index) in centerMenu" v-bind:key="index" class="layui-nav-item" :class="item.url=='../shop-address/list.html'?'layui-this':''">
+							<a :href="'javascript:window.location.href=\''+item.url+'\''">{{item.name}}</a>
+						</li>
+					</ul>
+				</div>
+				<!-- 添加地址表单 -->
+				<div class="right-container" :style='{"padding":"5px","boxShadow":"0px 0px 6px rgba(181, 181, 181, 1)","margin":"0px","borderColor":"rgba(99, 83, 83, 1)","backgroundColor":"#fff","borderRadius":"0","borderWidth":"0","borderStyle":"solid"}'>
+					<form style="margin-top: 20px;" class="layui-form" lay-filter="myForm">
+						<div :style='{"padding":"10px","boxShadow":"0 0 6px rgba(181, 181, 181, 1)","margin":"0 0 10px 0","borderColor":"rgba(255, 255, 255, 0.3)","backgroundColor":"#fff","borderRadius":"4px","borderWidth":"0 0 1px 0","borderStyle":"solid"}' class="layui-form-item layui-form-text">
+							<label :style='{"width":"94px","padding":"0 12px 0 0","fontSize":"14px","color":"#333","textAlign":"right"}' class="layui-form-label">联系人：</label>
+							<div class="layui-input-block input">
+								<input type="text" name="name" id="name" required lay-verify="required" placeholder="联系人" autocomplete="off"
+								 class="layui-input">
+							</div>
+						</div>
+						<div :style='{"padding":"10px","boxShadow":"0 0 6px rgba(181, 181, 181, 1)","margin":"0 0 10px 0","borderColor":"rgba(255, 255, 255, 0.3)","backgroundColor":"#fff","borderRadius":"4px","borderWidth":"0 0 1px 0","borderStyle":"solid"}' class="layui-form-item layui-form-text">
+							<label :style='{"width":"94px","padding":"0 12px 0 0","fontSize":"14px","color":"#333","textAlign":"right"}' class="layui-form-label">手机号码：</label>
+							<div class="layui-input-block input">
+								<input type="text" name="phone" id="phone" required lay-verify="required|phone" placeholder="手机号码" autocomplete="off"
+								 class="layui-input">
+							</div>
+						</div>
+						<div :style='{"padding":"10px","boxShadow":"0 0 6px rgba(181, 181, 181, 1)","margin":"0 0 10px 0","borderColor":"rgba(255, 255, 255, 0.3)","backgroundColor":"#fff","borderRadius":"4px","borderWidth":"0 0 1px 0","borderStyle":"solid"}' class="layui-form-item layui-form-text">
+							<label :style='{"width":"94px","padding":"0 12px 0 0","fontSize":"14px","color":"#333","textAlign":"right"}' class="layui-form-label">设为默认：</label>
+							<div class="layui-input-block" style="width: 300px;text-align: left;">
+								<input type="checkbox" name="isdefault" title="设为默认地址" lay-skin="primary">
+							</div>
+						</div>
+						<div :style='{"padding":"10px","boxShadow":"0 0 6px rgba(181, 181, 181, 1)","margin":"0 0 10px 0","borderColor":"rgba(255, 255, 255, 0.3)","backgroundColor":"#fff","borderRadius":"4px","borderWidth":"0 0 1px 0","borderStyle":"solid"}' class="layui-form-item layui-form-text">
+							<label :style='{"width":"94px","padding":"0 12px 0 0","fontSize":"14px","color":"#333","textAlign":"right"}' class="layui-form-label">选择地址：</label>
+							<div class="layui-input-block input">
+								<input type="text" name="address" id="address" required lay-verify="required" placeholder="点击选择地址或手动输入" autocomplete="off"
+								 class="layui-input">
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<div class="layui-input-block"  style="display: flex;flex-wrap:wrap;">
+								<button style="outline:none" :style='{"padding":"0 10px","boxShadow":"0 0 0px rgba(255,0,0,.5)","margin":"10px auto 0","borderColor":"#ccc","backgroundColor":"rgba(255, 153, 0, 1)","color":"#fff","borderRadius":"8px","borderWidth":"0","width":"10%","fontSize":"14px","borderStyle":"solid","height":"44px"}' class="layui-btn btn-submit" lay-submit lay-filter="*">添加</button>
+								<button style="outline:none" :style='{"padding":"0 10px","boxShadow":"0 0 2px rgb(255,153,0)","margin":"10px auto","borderColor":"#ccc","backgroundColor":"#fff","color":"rgba(255, 153, 0, 1)","borderRadius":"8px","borderWidth":"0","width":"10%","fontSize":"14px","borderStyle":"solid","height":"44px"}' type="reset" class="layui-btn layui-btn-primary">重置</button>
+							</div>
+						</div>
+					</form>
+				</div>
+			</div>
+
+		</div>
+
+		<!-- layui -->
+		<script src="../../layui/layui.js"></script>
+		<!-- vue -->
+		<script src="../../js/vue.js"></script>
+		<!-- 组件配置信息 -->
+		<script src="../../js/config.js"></script>
+		<!-- 扩展插件配置信息 -->
+		<script src="../../modules/config.js"></script>
+		<!-- 工具方法 -->
+		<script src="../../js/utils.js"></script>
+		<!-- 校验格式工具类-->
+		<script src="../../js/validate.js"></script>
+		<!-- 地图 -->
+		<script type="text/javascript" src="../../js/jquery.js"></script>
+		<script type="text/javascript" src="../../js/bootstrap.min.js"></script>
+		<!-- 加载高德地图 (不使用callback) -->
+		<script type="text/javascript">
+			window._AMapSecurityConfig = {
+				securityJsCode: '5c083d486d70431b2f1f463520992534',
+			}
+		</script>
+		<script type="text/javascript" src="//webapi.amap.com/maps?v=2.0&key=8fe08a09a37bef1e380c9bd3eff56909&plugin=AMap.Geocoder,AMap.Geolocation,AMap.PlaceSearch"></script>
+
+		<script>
+			var vue = new Vue({
+				el: '#app',
+				data: {
+					centerMenu: centerMenu
+				},
+				filters: {
+					newsDesc: function(val) {
+						if (val) {
+							if (val.length > 200) {
+								return val.substring(0, 200).replace(/<[^>]*>/g).replace(/undefined/g, '');
+							} else {
+								return val.replace(/<[^>]*>/g).replace(/undefined/g, '');
+							}
+						}
+						return '';
+					}
+				},
+				methods: {
+					jump(url) {
+						jump(url)
+					}
+				}
+			})
+
+			layui.use(['layer', 'element', 'http', 'jquery', 'form', 'laypage'], function() {
+				var layer = layui.layer;
+				var element = layui.element;
+				var http = layui.http;
+				var jquery = layui.jquery;
+				var laypage = layui.laypage;
+				var form = layui.form;
+
+				var limit = 10;
+				var selectedAddress = '';
+				var selectedLngLat = null;
+				var pickerMap = null;
+				var pickerMarker = null;
+				var pickerGeocoder = null;
+				var pickerSearch = null;
+				var pickerGeoLocation = null;
+
+				function renderSearchResults(pois) {
+					var html = '';
+					if (!pois || !pois.length) {
+						html = '<div style="padding:10px 0;color:#999;">未找到匹配地点，请换个关键词试试</div>';
+					} else {
+						pois.forEach(function(poi, index) {
+							var addressText = poi.address || [poi.pname, poi.cityname, poi.adname].filter(Boolean).join('');
+							html += '<div class="picker-result-item" data-index="' + index + '" style="padding:8px 10px;border-bottom:1px solid #f0f0f0;cursor:pointer;">'
+								+ '<div style="font-weight:600;color:#333;">' + (poi.name || '搜索结果') + '</div>'
+								+ '<div style="margin-top:4px;font-size:12px;color:#999;">' + addressText + '</div>'
+								+ '</div>';
+						});
+					}
+					jquery('#pickerSearchResult').html(html);
+				}
+
+				function updatePickedLocation(lng, lat, address) {
+					selectedLngLat = [lng, lat];
+					selectedAddress = address || '';
+					if (!pickerMarker) {
+						pickerMarker = new AMap.Marker({
+							map: pickerMap,
+							position: [lng, lat]
+						});
+					} else {
+						pickerMarker.setPosition([lng, lat]);
+					}
+					pickerMap.setCenter([lng, lat]);
+					jquery('#pickerAddressPreview').val(selectedAddress);
+				}
+
+				function reverseGeocode(lng, lat) {
+					if (!pickerGeocoder) {
+						pickerGeocoder = new AMap.Geocoder({
+							radius: 1000,
+							extensions: 'all'
+						});
+					}
+					pickerGeocoder.getAddress([lng, lat], function(status, result) {
+						if (status === 'complete' && result && result.regeocode) {
+							updatePickedLocation(lng, lat, result.regeocode.formattedAddress || '');
+						} else {
+							updatePickedLocation(lng, lat, '');
+							layer.msg('获取地址失败，请手动确认位置');
+						}
+					});
+				}
+
+				function locateCurrentPosition() {
+					function locateByAMap() {
+						if (!pickerGeoLocation) {
+							pickerMap.plugin('AMap.Geolocation', function() {
+								pickerGeoLocation = new AMap.Geolocation({
+									enableHighAccuracy: true,
+									timeout: 15000,
+									zoomToAccuracy: true,
+									buttonPosition: 'RB'
+								});
+								pickerGeoLocation.getCurrentPosition(function(status, result) {
+									if (status === 'complete' && result && result.position) {
+										reverseGeocode(result.position.lng, result.position.lat);
+									} else {
+										layer.msg('定位失败，请检查浏览器定位权限');
+									}
+								});
+							});
+							return;
+						}
+						pickerGeoLocation.getCurrentPosition(function(status, result) {
+							if (status === 'complete' && result && result.position) {
+								reverseGeocode(result.position.lng, result.position.lat);
+							} else {
+								layer.msg('定位失败，请检查浏览器定位权限');
+							}
+						});
+					}
+
+					if (navigator.geolocation) {
+						navigator.geolocation.getCurrentPosition(function(pos) {
+							reverseGeocode(pos.coords.longitude, pos.coords.latitude);
+						}, function(err) {
+							layer.msg('浏览器定位失败，正在尝试地图定位');
+							console.warn('browser geolocation failed:', err);
+							locateByAMap();
+						}, {
+							enableHighAccuracy: true,
+							timeout: 15000,
+							maximumAge: 0
+						});
+						return;
+					}
+					locateByAMap();
+				}
+
+				function openAddressPicker() {
+					layer.open({
+						type: 1,
+						title: '选择地址',
+						area: ['760px', '640px'],
+						shadeClose: false,
+						content: '<div style="padding:12px;background:#fff;">'
+							+ '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">'
+							+ '<input id="pickerKeyword" type="text" placeholder="搜索小区、街道、商场等" class="layui-input" style="flex:1;height:38px;">'
+							+ '<button type="button" id="pickerSearchBtn" class="layui-btn layui-btn-sm">搜索</button>'
+							+ '<button type="button" id="pickerLocateBtn" class="layui-btn layui-btn-sm layui-btn-primary">定位</button>'
+							+ '</div>'
+							+ '<div id="pickerMap" style="height:360px;border:1px solid #eee;"></div>'
+							+ '<div id="pickerSearchResult" style="max-height:120px;overflow:auto;border:1px solid #f0f0f0;border-top:0;"></div>'
+							+ '<input id="pickerAddressPreview" type="text" readonly class="layui-input" style="margin-top:10px;height:38px;" placeholder="请选择地址">'
+							+ '<div style="margin-top:12px;text-align:right;">'
+							+ '<button type="button" id="pickerConfirmBtn" class="layui-btn">确认地址</button>'
+							+ '</div>'
+							+ '</div>',
+						success: function(layero, index) {
+							var $layerBox = layero;
+							selectedAddress = jquery('#address').val() || '';
+							selectedLngLat = null;
+							pickerMap = new AMap.Map('pickerMap', {
+								zoom: 16,
+								resizeEnable: true
+							});
+							pickerSearch = new AMap.PlaceSearch({
+								pageSize: 8,
+								pageIndex: 1,
+								city: '全国',
+								citylimit: false
+							});
+							pickerMap.on('click', function(e) {
+								reverseGeocode(e.lnglat.getLng(), e.lnglat.getLat());
+							});
+							$layerBox.find('#pickerSearchBtn').off('click').on('click', function() {
+								var keyword = $layerBox.find('#pickerKeyword').val().trim();
+								if (!keyword) {
+									layer.msg('请输入搜索关键词');
+									return;
+								}
+								pickerSearch.search(keyword, function(status, result) {
+									if (status === 'complete' && result && result.poiList) {
+										var pois = result.poiList.pois || [];
+										renderSearchResults(pois);
+										$layerBox.find('#pickerSearchResult .picker-result-item').off('click').on('click', function() {
+											var poi = pois[jquery(this).data('index')];
+											if (poi && poi.location) {
+												updatePickedLocation(poi.location.lng, poi.location.lat, poi.address || poi.name || '');
+											}
+										});
+									} else {
+										renderSearchResults([]);
+									}
+								});
+							});
+							$layerBox.find('#pickerKeyword').off('keydown').on('keydown', function(e) {
+								if (e.key === 'Enter') {
+									e.preventDefault();
+									$layerBox.find('#pickerSearchBtn').click();
+								}
+							});
+							$layerBox.find('#pickerLocateBtn').off('click').on('click', function() {
+								locateCurrentPosition();
+							});
+							$layerBox.find('#pickerConfirmBtn').off('click').on('click', function() {
+								var finalAddress = $layerBox.find('#pickerAddressPreview').val().trim();
+								if (!finalAddress) {
+									layer.msg('请先选择一个地址');
+									return;
+								}
+								jquery('#address').val(finalAddress).trigger('change');
+								layer.close(index);
+							});
+							if (selectedAddress) {
+								$layerBox.find('#pickerAddressPreview').val(selectedAddress);
+							}
+							setTimeout(function() {
+								pickerMap && pickerMap.resize();
+							}, 150);
+						},
+						end: function() {
+							pickerMap = null;
+							pickerMarker = null;
+							pickerSearch = null;
+							pickerGeoLocation = null;
+						}
+					});
+				}
+
+				jquery('#address').attr('readonly', true).css('cursor', 'pointer').off('click').on('click', function() {
+					openAddressPicker();
+				});
+
+				// 表单校验
+				form.verify({
+					phone: function(value, item) {
+						if (!isMobile(value)) {
+							return '请输入正确的手机号码'
+						}
+					},
+				});
+
+				// 提交表单
+				form.on('submit(*)', function(data) {
+					data = data.field;
+					data.userid = localStorage.getItem('userid');
+
+					// 处理checkbox的isdefault值
+					if (data.isdefault === 'on') {
+						data.isdefault = '是';
+						// 如果设为默认地址,需要将其他地址的isdefault设为'否'
+						http.request(`address/list`, 'get', {
+							userid: data.userid
+						}, function(res) {
+							if (res.data.list && res.data.list.length > 0) {
+								res.data.list.forEach(function(addr) {
+									if (addr.isdefault === '是') {
+										addr.isdefault = '否';
+										http.requestJson('address/update', 'post', addr, function() {});
+									}
+								});
+							}
+						});
+					} else {
+						data.isdefault = '否';
+					}
+
+					console.log(data);
+					http.requestJson(`address/add`, 'post', data, function(data) {
+						layer.msg('添加成功', {
+							time: 2000,
+							icon: 6
+						}, function() {
+							window.history.go(-1);
+						});
+					});
+					return false
+				});
+
+			});
+		</script>
+	</body>
+</html>
